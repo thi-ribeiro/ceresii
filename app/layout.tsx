@@ -4,7 +4,7 @@ import { Toast } from "./context/Toast/toast";
 
 export const metadata: Metadata = {
   title: "Ceres II",
-  description: "Listagem e controle de validades.",
+  description: "Listagem e controle de validades*.",
   manifest: "/manifest.json",
   icons: {
     icon: [
