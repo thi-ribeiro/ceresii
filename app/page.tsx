@@ -74,18 +74,23 @@ export default function ListaProdutos() {
   }, []);
 
   //AGRUPAMENTO E USEMEMO PARA EVITAR REFETCH!
+  const normalizar = (texto: unknown) =>
+    String(texto ?? "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+
   const grupos = useMemo(() => {
-    const q = busca.trim().toLowerCase();
+    const q = normalizar(busca);
 
     const filtrados = !q
       ? catalogo
       : catalogo.filter(
           (item) =>
-            String(item.marca_produto ?? "")
-              .toLowerCase()
-              .includes(q) ||
-            item.nome_produto.toLowerCase().includes(q) ||
-            String(item.codigo_produto).toLowerCase().includes(q),
+            normalizar(item.marca_produto).includes(q) ||
+            normalizar(item.nome_produto).includes(q) ||
+            normalizar(item.codigo_produto).includes(q),
         );
 
     return Object.entries(groupBy(filtrados, "marca_produto"));
