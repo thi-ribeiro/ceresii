@@ -4,12 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import groupBy from "lodash/groupBy";
 import { FiSearch, FiRefreshCw, FiX } from "react-icons/fi";
 import { useToast } from "./context/Toast/toast";
+import { DrawerNovoCodigo } from "./componentes/DrawerNovoCodigo/DrawerNovoCodigo";
+import { IoAdd } from "react-icons/io5";
 
 type Produto = {
-  codigo_produto: number | string;
+  codigo_produto: number;
   nome_produto: string;
-  marca_produto: string | null;
-  responsavel_cadastro: string | null;
+  marca_produto: string;
+  responsavel_cadastro: string;
 };
 
 export default function ListaProdutos() {
@@ -17,6 +19,7 @@ export default function ListaProdutos() {
   const [catalogo, setCatalogo] = useState<Produto[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
+  const [drawerAberto, setDrawerAberto] = useState(false);
 
   const { mostrarToast } = useToast();
 
@@ -96,12 +99,23 @@ export default function ListaProdutos() {
     return Object.entries(groupBy(filtrados, "marca_produto"));
   }, [catalogo, busca]);
 
-  const CodigoProduto = ({ codigo }: { codigo: number | string }) => {
-    const texto = String(codigo);
+  const CodigoProduto = ({
+    codigo,
+    limite = 5,
+  }: {
+    codigo: number | string;
+    limite?: number;
+  }) => {
+    const texto = String(codigo ?? "").trim();
+    const faltam = Math.max(0, limite - texto.length);
 
     return (
       <div className="codigo-produto">
-        {texto.length < 5 && <span className="lzeros">0</span>}
+        {Array.from({ length: faltam }, (_, i) => (
+          <span key={i} className="lzeros">
+            0
+          </span>
+        ))}
         {texto}
       </div>
     );
@@ -109,6 +123,21 @@ export default function ListaProdutos() {
 
   return (
     <div className="principal-codigos">
+      <div className="botao-flutuante">
+        <IoAdd
+          size={30}
+          aria-hidden="true"
+          onClick={() => setDrawerAberto(true)}
+        />
+      </div>
+
+      <DrawerNovoCodigo
+        aberto={drawerAberto}
+        onFechar={() => setDrawerAberto(false)}
+        catalogo={catalogo}
+        onCriado={(novo) => setCatalogo((prev) => [novo, ...prev])}
+      />
+
       <div className="principal-busca-codigos">
         <FiSearch size={18} aria-hidden="true" />
         <input

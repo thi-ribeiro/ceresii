@@ -179,6 +179,17 @@ h3 {
   font-weight: bold;
 }
 
+.botao-flutuante {
+  position: fixed;
+  background-color: var(--cor-primaria);
+  color: var(--bg-pagina);
+  padding: 10px;
+  border-radius: var(--radius);
+  bottom: 20px;
+  right: 20px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
 @media (max-width: 480px) {
   body {
     padding: var(--gap-md);
