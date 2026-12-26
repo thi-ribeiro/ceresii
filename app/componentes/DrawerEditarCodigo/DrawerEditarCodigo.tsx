@@ -11,13 +11,14 @@ export type Produto = {
   responsavel_cadastro: string;
 };
 
-interface DrawerEditarCodigoProps {
+type DrawerEditarCodigoProps = {
   aberto: boolean;
   item: Produto | null;
   catalogo: Produto[];
   onFechar: () => void;
-  onAtualizado: (produto: Produto) => void;
-}
+  onAtualizado: (atualizado: Produto) => void;
+  onExcluido: (codigoProduto: number) => void;
+};
 
 export function DrawerEditarCodigo({
   aberto,
@@ -25,6 +26,7 @@ export function DrawerEditarCodigo({
   catalogo,
   onFechar,
   onAtualizado,
+  onExcluido,
 }: DrawerEditarCodigoProps) {
   if (!aberto || !item) return null;
 
@@ -35,6 +37,7 @@ export function DrawerEditarCodigo({
       catalogo={catalogo}
       onFechar={onFechar}
       onAtualizado={onAtualizado}
+      onExcluido={onExcluido}
     />
   );
 }
@@ -44,11 +47,13 @@ function DrawerEditarConteudo({
   catalogo,
   onFechar,
   onAtualizado,
+  onExcluido,
 }: {
   item: Produto;
   catalogo: Produto[];
   onFechar: () => void;
   onAtualizado: (produto: Produto) => void;
+  onExcluido: (codigoProduto: number) => void;
 }) {
   const { mostrarToast } = useToast();
   const [salvando, setSalvando] = useState(false);
@@ -59,6 +64,41 @@ function DrawerEditarConteudo({
     nome_produto: item.nome_produto ?? "",
     responsavel_cadastro: item.responsavel_cadastro ?? "",
   });
+
+  const [excluindo, setExcluindo] = useState(false);
+  const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
+
+  const handleExcluir = async () => {
+    if (!item) return;
+
+    if (!confirmandoExclusao) {
+      setConfirmandoExclusao(true);
+      return;
+    }
+
+    setExcluindo(true);
+    try {
+      const codigoAlvo = Number(item.codigo_produto);
+      const res = await fetch("/api/ApagarCodigo", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ codigo_original: codigoAlvo }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Falha ao excluir produto.");
+
+      mostrarToast("Produto excluído.", "sucesso");
+      onExcluido(codigoAlvo);
+      onFechar();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Erro ao excluir.";
+      mostrarToast(msg, "erro");
+    } finally {
+      setExcluindo(false);
+      setConfirmandoExclusao(false);
+    }
+  };
 
   const marcasUnicas = Array.from(
     new Set(
@@ -190,18 +230,6 @@ function DrawerEditarConteudo({
             />
           </div>
 
-          {/* <div className={styles.campo}>
-            <label htmlFor="edit_responsavel_cadastro">Responsável</label>
-            <input
-              id="edit_responsavel_cadastro"
-              type="hidden"
-              value={form.responsavel_cadastro}
-              onChange={(e) =>
-                setForm({ ...form, responsavel_cadastro: e.target.value })
-              }
-            />
-          </div> */}
-
           <div className={styles.acoes}>
             <button
               type="button"
@@ -211,6 +239,20 @@ function DrawerEditarConteudo({
             >
               Cancelar
             </button>
+
+            <button
+              type="button"
+              className={styles.botaoExcluir}
+              onClick={handleExcluir}
+              disabled={salvando || excluindo}
+            >
+              {excluindo
+                ? "Excluindo..."
+                : confirmandoExclusao
+                  ? "Confirmar?"
+                  : "Excluir"}
+            </button>
+
             <button
               type="submit"
               className={styles.btnPrimario}

@@ -148,11 +148,19 @@ export default function ListaProdutos() {
         catalogo={catalogo}
         onFechar={() => setItemEditando(null)}
         onAtualizado={(atualizado) => {
+          const codigoOriginal = itemEditando?.codigo_produto;
           setCatalogo((prev) =>
             prev.map((p) =>
-              String(p.codigo_produto) === String(itemEditando?.codigo_produto)
+              String(p.codigo_produto) === String(codigoOriginal)
                 ? atualizado
                 : p,
+            ),
+          );
+        }}
+        onExcluido={(codigoRemovido) => {
+          setCatalogo((prev) =>
+            prev.filter(
+              (p) => Number(p.codigo_produto) !== Number(codigoRemovido),
             ),
           );
         }}
