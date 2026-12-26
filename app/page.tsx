@@ -6,6 +6,7 @@ import { FiSearch, FiRefreshCw, FiX } from "react-icons/fi";
 import { useToast } from "./context/Toast/toast";
 import { DrawerNovoCodigo } from "./componentes/DrawerNovoCodigo/DrawerNovoCodigo";
 import { IoAdd } from "react-icons/io5";
+import { DrawerEditarCodigo } from "./componentes/DrawerEditarCodigo/DrawerEditarCodigo";
 
 type Produto = {
   codigo_produto: number;
@@ -20,6 +21,7 @@ export default function ListaProdutos() {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [drawerAberto, setDrawerAberto] = useState(false);
+  const [itemEditando, setItemEditando] = useState<Produto | null>(null);
 
   const { mostrarToast } = useToast();
 
@@ -102,22 +104,24 @@ export default function ListaProdutos() {
   const CodigoProduto = ({
     codigo,
     limite = 5,
+    onClick,
   }: {
     codigo: number | string;
     limite?: number;
+    onClick?: () => void;
   }) => {
     const texto = String(codigo ?? "").trim();
     const faltam = Math.max(0, limite - texto.length);
 
     return (
-      <div className="codigo-produto">
+      <button type="button" className="codigo-produto" onClick={onClick}>
         {Array.from({ length: faltam }, (_, i) => (
           <span key={i} className="lzeros">
             0
           </span>
         ))}
         {texto}
-      </div>
+      </button>
     );
   };
 
@@ -136,6 +140,22 @@ export default function ListaProdutos() {
         onFechar={() => setDrawerAberto(false)}
         catalogo={catalogo}
         onCriado={(novo) => setCatalogo((prev) => [novo, ...prev])}
+      />
+
+      <DrawerEditarCodigo
+        aberto={Boolean(itemEditando)}
+        item={itemEditando}
+        catalogo={catalogo}
+        onFechar={() => setItemEditando(null)}
+        onAtualizado={(atualizado) => {
+          setCatalogo((prev) =>
+            prev.map((p) =>
+              String(p.codigo_produto) === String(itemEditando?.codigo_produto)
+                ? atualizado
+                : p,
+            ),
+          );
+        }}
       />
 
       <div className="principal-busca-codigos">
@@ -182,7 +202,10 @@ export default function ListaProdutos() {
                   className="codigos-produtos"
                 >
                   <div className="nome-produto">{item.nome_produto}</div>
-                  <CodigoProduto codigo={item.codigo_produto} />
+                  <CodigoProduto
+                    codigo={item.codigo_produto}
+                    onClick={() => setItemEditando(item)}
+                  />
                 </div>
               ))}
             </div>
