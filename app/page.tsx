@@ -7,6 +7,8 @@ import { useToast } from "./context/Toast/toast";
 import { DrawerNovoCodigo } from "./componentes/DrawerNovoCodigo/DrawerNovoCodigo";
 import { IoAdd } from "react-icons/io5";
 import { DrawerEditarCodigo } from "./componentes/DrawerEditarCodigo/DrawerEditarCodigo";
+import type { SessionUser } from "@/lib/auth-shared";
+import { ModalLogin } from "./componentes/ModalLogin/ModalLogin";
 
 type Produto = {
   codigo_produto: number;
@@ -22,8 +24,15 @@ export default function ListaProdutos() {
   const [erro, setErro] = useState<string | null>(null);
   const [drawerAberto, setDrawerAberto] = useState(false);
   const [itemEditando, setItemEditando] = useState<Produto | null>(null);
+  const [modalLoginAberto, setModalLoginAberto] = useState(false);
+
+  const [usuario, setUsuario] = useState<SessionUser | null>(null);
+  const [verificandoAuth, setVerificandoAuth] = useState(true);
 
   const { mostrarToast } = useToast();
+
+  const isLoggedIn = Boolean(usuario);
+  const isAdmin = usuario?.tipo === "admin";
 
   const buscarCatalogo = async () => {
     setCarregando(true);
@@ -52,6 +61,25 @@ export default function ListaProdutos() {
     let ativo = true;
 
     (async () => {
+      setVerificandoAuth(true);
+      try {
+        const res = await fetch("/api/auth/me", { cache: "no-store" });
+        if (!res.ok) {
+          if (ativo) setUsuario(null);
+          return;
+        }
+        const data = (await res.json().catch(() => ({}))) as {
+          user?: SessionUser | null;
+        };
+        if (ativo) setUsuario(data.user ?? null);
+      } catch {
+        if (ativo) setUsuario(null);
+      } finally {
+        if (ativo) setVerificandoAuth(false);
+      }
+    })();
+
+    (async () => {
       setCarregando(true);
       setErro(null);
 
@@ -78,7 +106,14 @@ export default function ListaProdutos() {
     };
   }, []);
 
-  //AGRUPAMENTO E USEMEMO PARA EVITAR REFETCH!
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    setUsuario(null);
+    setDrawerAberto(false);
+    setItemEditando(null);
+    mostrarToast("Sessão encerrada.", "alerta");
+  };
+
   const normalizar = (texto: unknown) =>
     String(texto ?? "")
       .normalize("NFD")
@@ -126,100 +161,136 @@ export default function ListaProdutos() {
   };
 
   return (
-    <div className="principal-codigos">
-      <div className="botao-flutuante">
-        <IoAdd
-          size={30}
-          aria-hidden="true"
-          onClick={() => setDrawerAberto(true)}
-        />
-      </div>
-
-      <DrawerNovoCodigo
-        aberto={drawerAberto}
-        onFechar={() => setDrawerAberto(false)}
-        catalogo={catalogo}
-        onCriado={(novo) => setCatalogo((prev) => [novo, ...prev])}
-      />
-
-      <DrawerEditarCodigo
-        aberto={Boolean(itemEditando)}
-        item={itemEditando}
-        catalogo={catalogo}
-        onFechar={() => setItemEditando(null)}
-        onAtualizado={(atualizado) => {
-          const codigoOriginal = itemEditando?.codigo_produto;
-          setCatalogo((prev) =>
-            prev.map((p) =>
-              String(p.codigo_produto) === String(codigoOriginal)
-                ? atualizado
-                : p,
-            ),
-          );
-        }}
-        onExcluido={(codigoRemovido) => {
-          setCatalogo((prev) =>
-            prev.filter(
-              (p) => Number(p.codigo_produto) !== Number(codigoRemovido),
-            ),
-          );
-        }}
-      />
-
-      <div className="principal-busca-codigos">
-        <FiSearch size={18} aria-hidden="true" />
-        <input
-          value={busca}
-          type="text"
-          onChange={(e) => setBusca(e.target.value)}
-          placeholder="Código, produto ou marca..."
-        />
-        {busca && (
-          <button
-            type="button"
-            className="botao-limpar-busca"
-            onClick={() => setBusca("")}
-            aria-label="Limpar busca"
-          >
-            <FiX size={16} />
+    <>
+      <div className="barra-sessao">
+        {verificandoAuth ? (
+          <span>...</span>
+        ) : isLoggedIn ? (
+          <>
+            <span className="barra-sessao-info">
+              <span>{usuario?.usuario}</span>
+              <span className="barra-sessao-perfil">· {usuario?.tipo}</span>
+            </span>
+            <button type="button" onClick={handleLogout}>
+              Sair
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={() => setModalLoginAberto(true)}>
+            Entrar
           </button>
         )}
-
-        <button
-          type="button"
-          onClick={buscarCatalogo}
-          disabled={carregando}
-          aria-label="Atualizar"
-        >
-          <FiRefreshCw size={16} />
-        </button>
       </div>
 
-      {/* {erro && <p className="error-codigos">{erro}</p>} */}
+      <ModalLogin
+        aberto={modalLoginAberto}
+        onFechar={() => setModalLoginAberto(false)}
+        onSucesso={(user) => setUsuario(user)}
+      />
 
-      <div className="principal-listagem-codigos">
-        {carregando ? (
-          <div className="loading">Carregando lista...</div>
-        ) : (
-          grupos.map(([marca, itens]) => (
-            <div key={marca} className="wrapper-codigos-produtos">
-              <h3>{marca}</h3>
-              {itens.map((item, i) => (
-                <div
-                  key={`${marca}-${item.codigo_produto}-${i}`}
-                  className="codigos-produtos"
-                >
-                  <div className="nome-produto">{item.nome_produto}</div>
-                  <CodigoProduto
-                    codigo={item.codigo_produto}
-                    onClick={() => setItemEditando(item)}
-                  />
-                </div>
-              ))}
-            </div>
-          ))
+      <div className="principal-codigos">
+        {isAdmin && (
+          <div className="botao-flutuante">
+            <IoAdd
+              size={30}
+              aria-hidden="true"
+              onClick={() => setDrawerAberto(true)}
+            />
+          </div>
         )}
+
+        {isAdmin && (
+          <>
+            <DrawerNovoCodigo
+              aberto={drawerAberto}
+              onFechar={() => setDrawerAberto(false)}
+              catalogo={catalogo}
+              onCriado={(novo) => setCatalogo((prev) => [novo, ...prev])}
+            />
+
+            <DrawerEditarCodigo
+              aberto={Boolean(itemEditando)}
+              item={itemEditando}
+              catalogo={catalogo}
+              onFechar={() => setItemEditando(null)}
+              onAtualizado={(atualizado) => {
+                const codigoOriginal = itemEditando?.codigo_produto;
+                setCatalogo((prev) =>
+                  prev.map((p) =>
+                    String(p.codigo_produto) === String(codigoOriginal)
+                      ? atualizado
+                      : p,
+                  ),
+                );
+              }}
+              onExcluido={(codigoRemovido) => {
+                setCatalogo((prev) =>
+                  prev.filter(
+                    (p) => Number(p.codigo_produto) !== Number(codigoRemovido),
+                  ),
+                );
+              }}
+            />
+          </>
+        )}
+
+        <div className="principal-busca-codigos">
+          <FiSearch size={18} aria-hidden="true" />
+          <input
+            value={busca}
+            type="text"
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Código, produto ou marca..."
+          />
+          {busca && (
+            <button
+              type="button"
+              className="botao-limpar-busca"
+              onClick={() => setBusca("")}
+              aria-label="Limpar busca"
+            >
+              <FiX size={16} />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={buscarCatalogo}
+            disabled={carregando}
+            aria-label="Atualizar"
+          >
+            <FiRefreshCw size={16} />
+          </button>
+        </div>
+
+        {/* {erro && <p className="error-codigos">{erro}</p>} */}
+
+        <div className="principal-listagem-codigos">
+          {carregando ? (
+            <div className="loading">Carregando lista...</div>
+          ) : (
+            grupos.map(([marca, itens]) => (
+              <div key={marca} className="wrapper-codigos-produtos">
+                <h3>{marca}</h3>
+                {itens.map((item, i) => (
+                  <div
+                    key={`${marca}-${item.codigo_produto}-${i}`}
+                    className="codigos-produtos"
+                  >
+                    <div className="nome-produto">{item.nome_produto}</div>
+                    <CodigoProduto
+                      codigo={item.codigo_produto}
+                      onClick={() => {
+                        if (isAdmin) setItemEditando(item);
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+            ))
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

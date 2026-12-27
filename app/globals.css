@@ -190,6 +190,178 @@ h3 {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
 }
 
+.barra-sessao {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 0 2px;
+  font-size: 0.82rem;
+  color: var(--cor-texto-suave);
+  margin: 0 0 10px 0;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
+.barra-sessao-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.barra-sessao-perfil {
+  opacity: 0.72;
+}
+
+.barra-sessao button {
+  height: auto;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.barra-sessao button:hover {
+  background: var(--bg-codes-light);
+  border-color: #dbeafe;
+  /* color: var(--cor-texto); */
+}
+
+.barra-sessao button,
+.modal-login-header button,
+.modal-login-acoes button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 var(--gap-md);
+  border: none;
+  border-radius: var(--radius);
+  background-color: var(--cor-primaria);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.barra-sessao button:hover,
+.modal-login-header button:hover,
+.modal-login-acoes button[type="submit"]:hover {
+  background-color: var(--cor-primaria-hover);
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: var(--gap-lg);
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+.modal-login {
+  width: 100%;
+  max-width: 380px;
+  padding: var(--gap-lg);
+  border-radius: var(--radius);
+  background: var(--bg-superficie);
+  color: var(--cor-texto);
+  border: 1px solid var(--cor-borda);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+
+.modal-login-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--gap-md);
+  padding-bottom: var(--gap-sm);
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.modal-login-header h2 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--cor-primaria);
+}
+
+.modal-login-header button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  color: var(--cor-texto-suave);
+}
+
+.modal-login-header button:hover {
+  background: var(--bg-codes-light);
+  color: var(--cor-texto);
+}
+
+.modal-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-md);
+}
+
+.modal-login-form label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-sm);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+
+.modal-login-form input {
+  padding: 10px var(--gap-md);
+  border-radius: var(--radius);
+  border: 1px solid var(--cor-borda);
+  background: var(--bg-pagina);
+  color: var(--cor-texto);
+  font-size: 0.95rem;
+  outline: none;
+}
+
+.modal-login-form input:focus {
+  border-color: var(--cor-primaria);
+  box-shadow: 0 0 0 2px rgba(120, 120, 240, 0.25);
+}
+
+.modal-login-erro {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.85rem;
+}
+
+.modal-login-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--gap-sm);
+  margin-top: var(--gap-sm);
+}
+
+.modal-login-acoes button[type="button"],
+.barra-sessao button.secundario {
+  background: var(--bg-codes);
+  color: var(--cor-texto);
+}
+
+.modal-login-acoes button[type="button"]:hover,
+.barra-sessao button.secundario:hover {
+  background: var(--bg-codes-light);
+}
+
 @media (max-width: 480px) {
   body {
     padding: var(--gap-md);
