@@ -7,8 +7,8 @@ import { useToast } from "./context/Toast/toast";
 import { DrawerNovoCodigo } from "./componentes/DrawerNovoCodigo/DrawerNovoCodigo";
 import { IoAdd } from "react-icons/io5";
 import { DrawerEditarCodigo } from "./componentes/DrawerEditarCodigo/DrawerEditarCodigo";
-import type { SessionUser } from "@/lib/auth-shared";
 import { ModalLogin } from "./componentes/ModalLogin/ModalLogin";
+import { useAuth } from "./context/Auth/AuthContext";
 
 type Produto = {
   codigo_produto: number;
@@ -26,13 +26,9 @@ export default function ListaProdutos() {
   const [itemEditando, setItemEditando] = useState<Produto | null>(null);
   const [modalLoginAberto, setModalLoginAberto] = useState(false);
 
-  const [usuario, setUsuario] = useState<SessionUser | null>(null);
-  const [verificandoAuth, setVerificandoAuth] = useState(true);
-
   const { mostrarToast } = useToast();
-
-  const isLoggedIn = Boolean(usuario);
-  const isAdmin = usuario?.tipo === "admin";
+  const { usuario, isLoggedIn, isAdmin, setUsuario, verificandoAuth, logout } =
+    useAuth();
 
   const buscarCatalogo = async () => {
     setCarregando(true);
@@ -61,25 +57,6 @@ export default function ListaProdutos() {
     let ativo = true;
 
     (async () => {
-      setVerificandoAuth(true);
-      try {
-        const res = await fetch("/api/auth/me", { cache: "no-store" });
-        if (!res.ok) {
-          if (ativo) setUsuario(null);
-          return;
-        }
-        const data = (await res.json().catch(() => ({}))) as {
-          user?: SessionUser | null;
-        };
-        if (ativo) setUsuario(data.user ?? null);
-      } catch {
-        if (ativo) setUsuario(null);
-      } finally {
-        if (ativo) setVerificandoAuth(false);
-      }
-    })();
-
-    (async () => {
       setCarregando(true);
       setErro(null);
 
@@ -105,14 +82,6 @@ export default function ListaProdutos() {
       ativo = false;
     };
   }, []);
-
-  const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
-    setUsuario(null);
-    setDrawerAberto(false);
-    setItemEditando(null);
-    mostrarToast("Sessão encerrada.", "alerta");
-  };
 
   const normalizar = (texto: unknown) =>
     String(texto ?? "")
@@ -171,7 +140,17 @@ export default function ListaProdutos() {
               <span>{usuario?.usuario}</span>
               <span className="barra-sessao-perfil">· {usuario?.tipo}</span>
             </span>
-            <button type="button" onClick={handleLogout}>
+            <button
+              type="button"
+              onClick={() => {
+                logout({
+                  onSuccess: () => {
+                    setDrawerAberto(false);
+                    setItemEditando(null);
+                  },
+                });
+              }}
+            >
               Sair
             </button>
           </>

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Toast } from "./context/Toast/toast";
+import { AuthProvider } from "./context/Auth/AuthContext";
 
 export const metadata: Metadata = {
   title: "Ceres II",
@@ -26,11 +27,13 @@ export const viewport: Viewport = {
   themeColor: "#ffffff",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR">
       <body>
-        <Toast>{children}</Toast>
+        <Toast>
+          <AuthProvider>{children}</AuthProvider>
+        </Toast>
       </body>
     </html>
   );
